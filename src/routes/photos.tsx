@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { loadRoll, generateCachedImage } from '../content/photos'
 import { PhotoRoll } from '../views/photos/roll'
+import { cachedImageResponse } from './images'
 
 export const photosRoutes = new Hono()
 
@@ -10,15 +11,6 @@ photosRoutes.get('/', async (c) => {
 })
 
 photosRoutes.get('/img/:date/:filename', async (c) => {
-  const dateSlug = c.req.param('date')
-  const filename = c.req.param('filename')
-  const cachePath = await generateCachedImage(dateSlug, filename)
-  if (!cachePath) return c.notFound()
-
-  return new Response(Bun.file(cachePath), {
-    headers: {
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  })
+  const { date, filename } = c.req.param()
+  return cachedImageResponse(c, await generateCachedImage(date, filename))
 })

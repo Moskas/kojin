@@ -6,11 +6,16 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { remarkAlerts } from './alerts'
 import rehypeStringify from 'rehype-stringify'
-import sharp from 'sharp'
+import {
+  DATE_SLUG,
+  isSafeSegment,
+  listImageFiles,
+  generateCachedImage as generateImage,
+  type CachedImage,
+} from './images'
 
 const TRAVELS_DIR = `${process.cwd()}/content/travel`
 const CACHE_DIR = `${process.cwd()}/cache/travels`
-const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
 
 const noteProcessor = unified()
   .use(remarkParse)
@@ -47,17 +52,6 @@ export interface TravelCountry {
   noteHtml?: string
 }
 
-async function listImageFiles(dir: string): Promise<string[]> {
-  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
-  return entries
-    .filter(
-      (e) =>
-        e.isFile() && IMAGE_EXTS.has(path.extname(e.name).toLowerCase()) && !e.name.startsWith('_')
-    )
-    .map((e) => e.name)
-    .sort()
-}
-
 async function readNote(
   dir: string
 ): Promise<{ html?: string; description?: string; preview?: string[] }> {
@@ -73,54 +67,18 @@ async function readNote(
   }
 }
 
-async function processImage(cacheKey: string, base: string, originalPath: string): Promise<void> {
-  const cacheDir = `${CACHE_DIR}/${cacheKey}`
-  await fs.mkdir(cacheDir, { recursive: true })
-
-  const thumbPath = `${cacheDir}/thumb-${base}.webp`
-  const mediumPath = `${cacheDir}/medium-${base}.webp`
-
-  if (!(await Bun.file(thumbPath).exists())) {
-    await sharp(originalPath)
-      .rotate()
-      .resize(null, 600, { withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(thumbPath)
-  }
-
-  if (!(await Bun.file(mediumPath).exists())) {
-    await sharp(originalPath)
-      .rotate()
-      .resize(1600, null, { withoutEnlargement: true })
-      .webp({ quality: 87 })
-      .toFile(mediumPath)
-  }
-}
-
-async function findOriginal(dir: string, base: string): Promise<string | null> {
-  for (const ext of ['.jpg', '.jpeg', '.png', '.webp', '.JPG', '.JPEG', '.PNG']) {
-    const p = `${dir}/${base}${ext}`
-    if (await Bun.file(p).exists()) return p
-  }
-  return null
-}
+const isEntryPath = (country: string, city: string, date: string) =>
+  isSafeSegment(country) && isSafeSegment(city) && DATE_SLUG.test(date)
 
 export async function generateCachedImage(
   country: string,
   city: string,
   date: string,
   filename: string
-): Promise<string | null> {
-  const match = filename.match(/^(thumb|medium)-(.+)\.webp$/)
-  if (!match) return null
-  const base = match[2]
-  const entryDir = `${TRAVELS_DIR}/${country}/${city}/${date}`
-  const original = await findOriginal(entryDir, base)
-  if (!original) return null
-  const cacheKey = `${country}/${city}/${date}`
-  await processImage(cacheKey, base, original)
-  const cachePath = `${CACHE_DIR}/${cacheKey}/${filename}`
-  return (await Bun.file(cachePath).exists()) ? cachePath : null
+): Promise<CachedImage | null> {
+  if (!isEntryPath(country, city, date)) return null
+  const key = `${country}/${city}/${date}`
+  return generateImage(`${TRAVELS_DIR}/${key}`, `${CACHE_DIR}/${key}`, filename)
 }
 
 function makePhotos(
@@ -215,6 +173,7 @@ export async function loadEntry(
   city: string,
   date: string
 ): Promise<TravelEntry | null> {
+  if (!isEntryPath(country, city, date)) return null
   const entryDir = `${TRAVELS_DIR}/${country}/${city}/${date}`
   const [files, note] = await Promise.all([listImageFiles(entryDir), readNote(entryDir)])
   if (files.length === 0 && !note.html) return null

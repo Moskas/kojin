@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { loadTravels, loadEntry, generateCachedImage } from '../content/travels'
 import { TravelsIndex } from '../views/travels/index'
 import { TravelDetail } from '../views/travels/detail'
+import { cachedImageResponse } from './images'
 
 export const travelsRoutes = new Hono()
 
@@ -11,19 +12,8 @@ travelsRoutes.get('/', async (c) => {
 })
 
 travelsRoutes.get('/img/:country/:city/:date/:filename', async (c) => {
-  const country = c.req.param('country')
-  const city = c.req.param('city')
-  const date = c.req.param('date')
-  const filename = c.req.param('filename')
-  const cachePath = await generateCachedImage(country, city, date, filename)
-  if (!cachePath) return c.notFound()
-
-  return new Response(Bun.file(cachePath), {
-    headers: {
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  })
+  const { country, city, date, filename } = c.req.param()
+  return cachedImageResponse(c, await generateCachedImage(country, city, date, filename))
 })
 
 travelsRoutes.get('/:country/:city/:date', async (c) => {
