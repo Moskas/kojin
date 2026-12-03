@@ -785,6 +785,7 @@ h3 {
 }
 
 .home-photo {
+  position: relative;
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
@@ -803,6 +804,23 @@ h3 {
 .home-photo:hover img {
   opacity: 1;
   filter: saturate(1);
+}
+
+.photo-date {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 6px 3px;
+  background: var(--bg);
+  color: var(--fg-dim);
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.home-photo:hover .photo-date {
+  color: var(--fg);
 }
 
 /* ── garden ─────────────────────────────────────────────────── */

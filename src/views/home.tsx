@@ -89,6 +89,11 @@ export const Home: FC<Props> = ({ recentPosts, aboutHtml, recentPhotos }) => (
                     loading="lazy"
                     decoding="async"
                   />
+                  {photo.date && (
+                    <span class="photo-date" aria-hidden="true">
+                      {formatDate(photo.date)}
+                    </span>
+                  )}
                 </a>
               )),
               ' | '
