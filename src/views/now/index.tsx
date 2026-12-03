@@ -1,13 +1,13 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
-import type { LastfmData, Track } from '../../content/lastfm'
+import type { LibrefmData, Track } from '../../content/librefm'
 import type { AnilistData, MediaEntry } from '../../content/anilist'
 import { Sep } from '../text-sep'
 
 type Props = {
   nowHtml: string
   updated: string
-  lastfm: LastfmData
+  librefm: LibrefmData
   anilist: AnilistData
 }
 
@@ -95,7 +95,7 @@ const MediaItem: FC<{ entry: MediaEntry; type: 'anime' | 'manga' }> = ({ entry, 
   )
 }
 
-export const NowPage: FC<Props> = ({ nowHtml, updated, lastfm, anilist }) => (
+export const NowPage: FC<Props> = ({ nowHtml, updated, librefm, anilist }) => (
   <Layout title="Now">
     <section class="page-header">
       <h1>now</h1>
@@ -104,9 +104,9 @@ export const NowPage: FC<Props> = ({ nowHtml, updated, lastfm, anilist }) => (
 
     <div class="prose" dangerouslySetInnerHTML={{ __html: nowHtml }} />
 
-    {(lastfm.nowPlaying || lastfm.recent.length > 0) && (
+    {(librefm.nowPlaying || librefm.recent.length > 0) && (
       <section class="now-section">
-        <h2 class="now-section-title">last.fm</h2>
+        <h2 class="now-section-title">libre.fm</h2>
         <a href="https://libre.fm/user/Moskas/">
           <img
             src="https://libre.fm/user/Moskas/now"
@@ -115,19 +115,19 @@ export const NowPage: FC<Props> = ({ nowHtml, updated, lastfm, anilist }) => (
             style="width: 100%; max-width: 480px; height: auto; padding-bottom: 1rem;"
           ></img>
         </a>
-        {lastfm.nowPlaying && (
+        {librefm.nowPlaying && (
           <p class="now-playing">
             <span class="now-playing-badge">[live]</span>{' '}
-            <a href={lastfm.nowPlaying.url} target="_blank" rel="noopener noreferrer">
-              {lastfm.nowPlaying.title}
+            <a href={librefm.nowPlaying.url} target="_blank" rel="noopener noreferrer">
+              {librefm.nowPlaying.title}
             </a>
-            <span class="now-track-meta"> — {lastfm.nowPlaying.artist}</span>
+            <span class="now-track-meta"> — {librefm.nowPlaying.artist}</span>
           </p>
         )}
 
-        {lastfm.recent.length > 0 && (
+        {librefm.recent.length > 0 && (
           <ul class="now-track-list">
-            {lastfm.recent.map((t, i) => (
+            {librefm.recent.map((t, i) => (
               <TrackItem key={i} track={t} />
             ))}
           </ul>

@@ -14,7 +14,7 @@ Built with [Bun](https://bun.sh), [Hono](https://hono.dev) JSX, SQLite (FTS5), a
 - Photo roll with resized WebP images generated on first request and cached on disk
 - Full-text search
 - Travel logs, projects, bookshelf, watchlist, uses, and now pages
-- Optional Last.fm and AniList data on the now page
+- Optional libre.fm and AniList data on the now page
 
 ## Development
 
@@ -80,8 +80,7 @@ All variables are optional. The now page integrations need their variables set t
 | `DB_PATH`         | `kojin.db`              | SQLite file path        |
 | `SITE_URL`        | `http://localhost:3000` | Public URL of the site  |
 | `SITE_AUTHOR`     | `kojin`                 | Feed author name        |
-| `LASTFM_API_KEY`  |                         | Last.fm API key         |
-| `LASTFM_USERNAME` |                         | Last.fm username        |
+| `LIBREFM_USERNAME` |                        | libre.fm username       |
 | `ANILIST_USER_ID` |                         | AniList numeric user ID |
 
 ## Deployment

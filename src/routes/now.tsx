@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import remarkRehype from 'remark-rehype'
 import { remarkAlerts } from '../content/alerts'
 import rehypeStringify from 'rehype-stringify'
-import { getLastfmData } from '../content/lastfm'
+import { getLibrefmData } from '../content/librefm'
 import { getAnilistData } from '../content/anilist'
 import { NowPage } from '../views/now/index'
 
@@ -32,10 +32,10 @@ async function loadNow(): Promise<{ html: string; updated: string }> {
 export const nowRoute = new Hono()
 
 nowRoute.get('/', async (c) => {
-  const [{ html: nowHtml, updated }, lastfm, anilist] = await Promise.all([
+  const [{ html: nowHtml, updated }, librefm, anilist] = await Promise.all([
     loadNow(),
-    getLastfmData(),
+    getLibrefmData(),
     getAnilistData(),
   ])
-  return c.html(<NowPage nowHtml={nowHtml} updated={updated} lastfm={lastfm} anilist={anilist} />)
+  return c.html(<NowPage nowHtml={nowHtml} updated={updated} librefm={librefm} anilist={anilist} />)
 })
