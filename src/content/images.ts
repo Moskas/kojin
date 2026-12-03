@@ -1,15 +1,18 @@
 import path from 'path'
 import fs from 'fs/promises'
 import sharp from 'sharp'
+import { ditherToPalette } from './dither'
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
 const ORIGINAL_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.JPG', '.JPEG', '.PNG']
 
+// `dither` is the small, deliberately degraded grid image; `medium` is the clean lightbox image.
 const VARIANTS = {
-  thumb: { width: null, height: 600, quality: 80 },
-  medium: { width: 1600, height: null, quality: 87 },
+  dither: { width: 480, height: null, quality: 20, dither: true },
+  medium: { width: 1600, height: null, quality: 87, dither: false },
 } as const
 type Variant = keyof typeof VARIANTS
+const VARIANT_FILENAME = new RegExp(`^(${Object.keys(VARIANTS).join('|')})-(.+)\\.webp$`)
 
 export const DATE_SLUG = /^\d{4}-\d{2}-\d{2}$/
 
@@ -50,14 +53,23 @@ const sameSecond = (a: Date, b: Date) =>
 // Writes to a temp file and renames so readers never see a partially written image. The output
 // gets the original's mtime, which is how staleness is detected after an original is replaced.
 async function renderVariant(original: string, outPath: string, variant: Variant, mtime: Date) {
-  const { width, height, quality } = VARIANTS[variant]
+  const { width, height, quality, dither } = VARIANTS[variant]
   const tmp = `${outPath}.${crypto.randomUUID()}.tmp`
   try {
-    await sharp(original)
-      .rotate()
-      .resize(width, height, { withoutEnlargement: true })
-      .webp({ quality })
-      .toFile(tmp)
+    const resized = sharp(original).rotate().resize(width, height, { withoutEnlargement: true })
+    if (dither) {
+      const { data, info } = await resized
+        .removeAlpha()
+        .toColourspace('srgb')
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      const raw = { width: info.width, height: info.height, channels: 3 as const }
+      await sharp(ditherToPalette(data, info.width, info.height), { raw })
+        .webp({ quality })
+        .toFile(tmp)
+    } else {
+      await resized.webp({ quality }).toFile(tmp)
+    }
     await fs.utimes(tmp, mtime, mtime)
     await fs.rename(tmp, outPath)
   } catch (err) {
@@ -69,14 +81,14 @@ async function renderVariant(original: string, outPath: string, variant: Variant
 // Concurrent requests for the same missing variant share one render.
 const inFlight = new Map<string, Promise<void>>()
 
-// Resolves a `thumb-<base>.webp` / `medium-<base>.webp` request to a cached file, rendering it
+// Resolves a `dither-<base>.webp` / `medium-<base>.webp` request to a cached file, rendering it
 // from the original in `sourceDir` when missing or older than the original.
 export async function generateCachedImage(
   sourceDir: string,
   cacheDir: string,
   filename: string
 ): Promise<CachedImage | null> {
-  const match = filename.match(/^(thumb|medium)-(.+)\.webp$/)
+  const match = filename.match(VARIANT_FILENAME)
   if (!match) return null
   const variant = match[1] as Variant
   const base = match[2]

@@ -63,13 +63,18 @@ SQLite via `bun:sqlite`, file `kojin.db` (gitignored). Two tables:
 - `search` — FTS5 virtual table, rebuilt on every server start via `buildIndexes()`
 - `backlinks(source, target)` — populated by `buildIndexes()` (regex scan) and also live by the `wikiLinksPlugin` during note renders
 
-### Image processing (`src/content/photos.ts`)
+### Image processing (`src/content/images.ts`)
 
-sharp resizes on first request and caches results to `cache/photos/<date>/` (gitignored):
-- `thumb-<base>.webp` — 600px height, natural width (preserves aspect ratio for the roll strip)
-- `medium-<base>.webp` — 1600px wide
+Shared by photos and travels. sharp renders on first request and caches to `cache/photos/<date>/`
+and `cache/travels/<country>/<city>/<date>/` (gitignored):
+- `dither-<base>.webp` — grid image: 480px wide, Floyd–Steinberg dithered against the fixed xterm
+  256-colour palette (`src/content/dither.ts`), WebP q20
+- `medium-<base>.webp` — lightbox/og/feed image: 1600px wide, WebP q87
 
-The `/photos/img/:date/:filename` route triggers generation if the cache file is missing, then streams the webp.
+The `/photos/img/...` and `/travels/img/...` routes validate path segments, regenerate a variant if
+it is missing or its mtime differs from the original's, and respond via `src/routes/images.ts`
+(one-day max-age plus `Last-Modified` revalidation). Changing how a variant is rendered requires a
+new variant name or clearing `cache/`, since staleness is only tracked against the original.
 
 ### Garden wiki-links
 

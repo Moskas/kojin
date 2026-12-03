@@ -99,7 +99,7 @@ export async function loadRoll(): Promise<DayEntry[]> {
           return {
             filename,
             base,
-            thumb: `/photos/img/${date}/thumb-${base}.webp`,
+            thumb: `/photos/img/${date}/dither-${base}.webp`,
             medium: `/photos/img/${date}/medium-${base}.webp`,
             exif: await readExif(`${dayDir}/${filename}`),
           }
@@ -128,7 +128,7 @@ export async function getRecentPhotos(count: number): Promise<Photo[]> {
         filename: file,
         base,
         date,
-        thumb: `/photos/img/${date}/thumb-${base}.webp`,
+        thumb: `/photos/img/${date}/dither-${base}.webp`,
         medium: `/photos/img/${date}/medium-${base}.webp`,
       })
     }
