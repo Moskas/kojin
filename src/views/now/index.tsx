@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
-import type { LibrefmData, Track } from '../../content/librefm'
-import type { AnilistData, MediaEntry } from '../../content/anilist'
+import type { LibrefmData, Track, WeekStats } from '../../content/librefm'
+import type { ActivityDay, AnilistData, MediaEntry } from '../../content/anilist'
 import { Sep } from '../text-sep'
 
 type Props = {
@@ -22,147 +22,300 @@ function timeAgo(unixSecs: number): string {
 
 const TrackItem: FC<{ track: Track }> = ({ track }) => (
   <li class="now-track">
-    <a href={track.url} target="_blank" rel="noopener noreferrer">
+    <a
+      class="now-track-title"
+      href={track.url}
+      title={track.title}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {track.title}
     </a>
-    <span class="now-track-meta"> — {track.artist}</span>
-    {track.ts && <Sep text=" - " />}
-    {track.ts && <span class="now-timestamp">{timeAgo(track.ts)}</span>}
+    <Sep text=" — " />
+    <span class="now-track-artist" title={track.artist}>
+      {track.artist}
+    </span>
+    {(track.nowPlaying || track.ts) && <Sep text=" - " />}
+    {track.nowPlaying ? (
+      <span class="now-track-time now-playing-badge">[live]</span>
+    ) : (
+      track.ts && <span class="now-track-time">{timeAgo(track.ts)}</span>
+    )}
   </li>
 )
 
-function statusLabel(status: string, type: 'anime' | 'manga'): string {
-  switch (status) {
-    case 'CURRENT':
-      return type === 'anime' ? 'watching' : 'reading'
-    case 'REPEATING':
-      return type === 'anime' ? 'rewatching' : 'rereading'
-    case 'COMPLETED':
-      return 'completed'
-    case 'PAUSED':
-      return 'on hold'
-    case 'DROPPED':
-      return 'dropped'
-    case 'PLANNING':
-      return type === 'anime' ? 'plan to watch' : 'plan to read'
-    default:
-      return status.toLowerCase()
-  }
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// top artists plus one horizontal bar per day; bars are CSS only, so text
+// browsers see "Thu 31"
+const WeekSummary: FC<{ week: WeekStats }> = ({ week }) => {
+  const max = Math.max(1, ...week.days.map((d) => d.plays))
+  return (
+    <>
+      <h3 class="now-media-label">top artists · last 7 days</h3>
+      <ul class="now-track-list">
+        {week.topArtists.map((a) => (
+          <li key={a.name} class="now-track">
+            <a
+              class="now-track-title"
+              href={a.url}
+              title={a.name}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {a.name}
+            </a>
+            <Sep text=" - " />
+            <span class="now-track-time">{plural(a.plays, 'play')}</span>
+          </li>
+        ))}
+      </ul>
+
+      <h3 class="now-media-label">scrobbles · last 7 days · {week.total} total</h3>
+      <ul class="now-bars">
+        {week.days.map((d, i) => {
+          const today = i === week.days.length - 1
+          const date = d.date.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric',
+          })
+          return (
+            <li
+              key={d.date.getTime()}
+              class={today ? 'now-bar now-bar--today' : 'now-bar'}
+              title={`${date} · ${plural(d.plays, 'scrobble')}`}
+            >
+              <span class="now-bar-label">
+                {d.date.toLocaleDateString('en-US', { weekday: 'short' })}
+              </span>
+              <Sep text=" " />
+              <span class="now-bar-track" aria-hidden="true">
+                <span
+                  class="now-bar-fill"
+                  style={`width: ${Math.round((d.plays / max) * 1000) / 10}%`}
+                />
+              </span>
+              <span class="now-bar-value">{d.plays}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
 }
 
-const showProgress = (status: string) =>
-  status === 'CURRENT' || status === 'REPEATING' || status === 'COMPLETED'
+// chip label and colour modifier per AniList activity status; unknown statuses
+// show the raw wording on the neutral chip
+const STATUS_CHIP: Record<string, { label: string; modifier?: string }> = {
+  'watched episode': { label: 'watching', modifier: 'current' },
+  'read chapter': { label: 'reading', modifier: 'current' },
+  'rewatched episode': { label: 'rewatching', modifier: 'current' },
+  'reread chapter': { label: 'rereading', modifier: 'current' },
+  completed: { label: 'completed', modifier: 'completed' },
+  rewatched: { label: 'rewatched', modifier: 'completed' },
+  reread: { label: 'reread', modifier: 'completed' },
+  'paused watching': { label: 'on hold', modifier: 'paused' },
+  'paused reading': { label: 'on hold', modifier: 'paused' },
+  dropped: { label: 'dropped', modifier: 'dropped' },
+  'plans to watch': { label: 'plan to watch' },
+  'plans to read': { label: 'plan to read' },
+}
+
+const statusChip = (status: string) => STATUS_CHIP[status] ?? { label: status }
+
+function progressLabel(entry: MediaEntry, type: 'anime' | 'manga'): string | null {
+  if (!entry.progress) return null
+  const unit = type === 'anime' ? 'Ep.' : 'Ch.'
+  // total only for a single number; '11 - 13/73' reads ambiguously
+  const single = /^\d+$/.test(entry.progress)
+  return single && entry.total
+    ? `${unit} ${entry.progress}/${entry.total}`
+    : `${unit} ${entry.progress}`
+}
 
 const MediaItem: FC<{ entry: MediaEntry; type: 'anime' | 'manga' }> = ({ entry, type }) => {
-  const progressStr = entry.total ? `${entry.progress} / ${entry.total}` : `${entry.progress}`
+  const progress = progressLabel(entry, type)
+  const time = entry.updatedAt > 0 ? timeAgo(entry.updatedAt) : null
+  const chip = statusChip(entry.status)
   return (
     <li class="now-media-item">
-      {entry.coverImage && (
-        <div class="now-media-cover">
+      <a
+        class="now-media-cover"
+        href={entry.siteUrl}
+        title={entry.title}
+        target="_blank"
+        rel="noopener noreferrer"
+        tabindex={-1}
+        aria-hidden="true"
+      >
+        {entry.coverImage && (
           <img src={entry.coverImage} alt={`${entry.title} cover`} loading="lazy" />
-        </div>
-      )}
-      <div class="now-media-info">
-        <a href={entry.siteUrl} target="_blank" rel="noopener noreferrer">
-          {entry.title}
-        </a>
-        <dl class="now-media-stats">
-          <div class="now-media-stat">
-            <dt>status</dt>
-            <dd>{statusLabel(entry.status, type)}</dd>
-          </div>
-          {showProgress(entry.status) && (
-            <div class="now-media-stat">
-              <dt>progress</dt>
-              <dd>{progressStr}</dd>
-            </div>
-          )}
-          {entry.score && (
-            <div class="now-media-stat">
-              <dt>score</dt>
-              <dd>{entry.score} / 10</dd>
-            </div>
-          )}
-          {entry.updatedAt > 0 && (
-            <div class="now-media-stat">
-              <dt>updated</dt>
-              <dd>{timeAgo(entry.updatedAt)}</dd>
-            </div>
-          )}
-        </dl>
-      </div>
+        )}
+        <span class={chip.modifier ? `now-chip now-chip--${chip.modifier}` : 'now-chip'}>
+          {chip.label}
+        </span>
+      </a>
+      <Sep text=" " />
+      <a
+        class="now-media-title"
+        href={entry.siteUrl}
+        title={entry.title}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {entry.title}
+      </a>
+      <p class="now-media-meta">
+        <span class="visually-hidden">{chip.label} · </span>
+        {progress && <span class="now-media-progress">{progress}</span>}
+        {progress && time && <Sep text=" · " />}
+        {time && <span class="now-media-time">{time}</span>}
+      </p>
     </li>
   )
 }
 
-export const NowPage: FC<Props> = ({ nowHtml, updated, librefm, anilist }) => (
-  <Layout title="Now">
-    <section class="page-header">
-      <h1>now</h1>
-      {updated && <p class="page-description">updated {updated}</p>}
-    </section>
-
-    <div class="prose" dangerouslySetInnerHTML={{ __html: nowHtml }} />
-
-    {(librefm.nowPlaying || librefm.recent.length > 0) && (
-      <section class="now-section">
-        <h2 class="now-section-title">libre.fm</h2>
-        <a href="https://libre.fm/user/Moskas/">
-          <img
-            src="https://libre.fm/user/Moskas/now"
-            alt="now playing on libre.fm"
-            loading="lazy"
-            style="width: 100%; max-width: 480px; height: auto; padding-bottom: 1rem;"
-          ></img>
-        </a>
-        {librefm.nowPlaying && (
-          <p class="now-playing">
-            <span class="now-playing-badge">[live]</span>{' '}
-            <a href={librefm.nowPlaying.url} target="_blank" rel="noopener noreferrer">
-              {librefm.nowPlaying.title}
-            </a>
-            <span class="now-track-meta"> — {librefm.nowPlaying.artist}</span>
-          </p>
-        )}
-
-        {librefm.recent.length > 0 && (
-          <ul class="now-track-list">
-            {librefm.recent.map((t, i) => (
-              <TrackItem key={i} track={t} />
-            ))}
-          </ul>
-        )}
-      </section>
+const MediaGrid: FC<{ label: string; entries: MediaEntry[]; type: 'anime' | 'manga' }> = ({
+  label,
+  entries,
+  type,
+}) => (
+  <>
+    <h3 class="now-media-label">{label}</h3>
+    {entries.length === 0 ? (
+      <p class="empty">no activity this week</p>
+    ) : (
+      <ul class="now-media-grid">
+        {entries.map((e, i) => (
+          <MediaItem key={i} entry={e} type={type} />
+        ))}
+      </ul>
     )}
-
-    {(anilist.anime.length > 0 || anilist.manga.length > 0) && (
-      <section class="now-section">
-        <h2 class="now-section-title">anilist</h2>
-
-        <div class="now-anilist-grid">
-          {anilist.anime.length > 0 && (
-            <div class="now-media-col">
-              <h3 class="now-media-label">anime</h3>
-              <ul class="now-media-list">
-                {anilist.anime.map((e, i) => (
-                  <MediaItem key={i} entry={e} type="anime" />
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {anilist.manga.length > 0 && (
-            <div class="now-media-col">
-              <h3 class="now-media-label">manga</h3>
-              <ul class="now-media-list">
-                {anilist.manga.map((e, i) => (
-                  <MediaItem key={i} entry={e} type="manga" />
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-    )}
-  </Layout>
+  </>
 )
+
+const DAY_SECS = 24 * 60 * 60
+const ACTIVITY_WINDOW_SECS = 7 * DAY_SECS
+const HISTORY_WEEKS = 26
+
+const dayKey = (unixSecs: number) => new Date(unixSecs * 1000).toISOString().slice(0, 10)
+
+const formatDay = (unixSecs: number) =>
+  new Date(unixSecs * 1000).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+
+// AniList levels seen in practice are 1, 3, 5, 7, ...; fold them onto four shades
+const shade = (level: number) => (level <= 1 ? 1 : level <= 3 ? 2 : level <= 5 ? 3 : 4)
+
+// one column per week (Monday first), the current week last, like AniList's graph
+const ActivityGraph: FC<{ days: ActivityDay[] }> = ({ days }) => {
+  // AniList timestamps sit near midnight in the user's timezone; noon lands on the right UTC day
+  const byDay = new Map(days.map((d) => [dayKey(d.date + DAY_SECS / 2), d]))
+
+  const today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+  const todaySecs = today.getTime() / 1000
+  const weekday = (today.getUTCDay() + 6) % 7
+  const start = todaySecs - (weekday + (HISTORY_WEEKS - 1) * 7) * DAY_SECS
+
+  const cells = []
+  let total = 0
+  for (let t = start; t <= todaySecs; t += DAY_SECS) {
+    const day = byDay.get(dayKey(t))
+    const amount = day?.amount ?? 0
+    total += amount
+    const label =
+      amount > 0
+        ? `${formatDay(t)} · ${amount} ${amount === 1 ? 'update' : 'updates'}`
+        : `${formatDay(t)} · no activity`
+    cells.push(
+      <span
+        key={t}
+        class={
+          day ? `now-activity-cell now-activity-cell--${shade(day.level)}` : 'now-activity-cell'
+        }
+        title={label}
+      />
+    )
+  }
+
+  const summary = `${total} ${total === 1 ? 'update' : 'updates'} in the last ${HISTORY_WEEKS} weeks`
+  return (
+    <>
+      <h3 class="now-media-label">activity</h3>
+      <div class="now-activity">
+        <div class="now-activity-grid" role="img" aria-label={summary}>
+          {cells}
+        </div>
+        <p class="now-activity-footer">
+          <span>{summary}</span>
+          <span class="now-activity-legend" aria-hidden="true">
+            less
+            <span class="now-activity-cell" />
+            <span class="now-activity-cell now-activity-cell--1" />
+            <span class="now-activity-cell now-activity-cell--2" />
+            <span class="now-activity-cell now-activity-cell--3" />
+            <span class="now-activity-cell now-activity-cell--4" />
+            more
+          </span>
+        </p>
+      </div>
+    </>
+  )
+}
+
+const recentActivity = (entries: MediaEntry[]) => {
+  const cutoff = Math.floor(Date.now() / 1000) - ACTIVITY_WINDOW_SECS
+  return entries.filter((e) => e.updatedAt >= cutoff)
+}
+
+export const NowPage: FC<Props> = ({ nowHtml, updated, librefm, anilist }) => {
+  const tracks = librefm.nowPlaying ? [librefm.nowPlaying, ...librefm.recent] : librefm.recent
+  return (
+    <Layout title="Now">
+      <section class="page-header">
+        <h1>now</h1>
+        {updated && <p class="page-description">updated {updated}</p>}
+      </section>
+
+      <div class="prose now-text" dangerouslySetInnerHTML={{ __html: nowHtml }} />
+
+      {tracks.length > 0 && (
+        <section class="now-section">
+          <h2 class="now-section-title">
+            <a href="https://libre.fm/user/Moskas/">libre.fm</a>
+          </h2>
+          <div class="now-listen">
+            {librefm.week.total > 0 && (
+              <div class="now-listen-side">
+                <WeekSummary week={librefm.week} />
+              </div>
+            )}
+            <ul class="now-track-list">
+              {tracks.map((t, i) => (
+                <TrackItem key={i} track={t} />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* nothing at all means AniList is unconfigured or the requests failed */}
+      {(anilist.anime.length > 0 || anilist.manga.length > 0 || anilist.activity.length > 0) && (
+        <section class="now-section">
+          <h2 class="now-section-title">
+            <a href="https://anilist.co/user/Moskas/">anilist</a>
+          </h2>
+          {anilist.activity.length > 0 && <ActivityGraph days={anilist.activity} />}
+          <MediaGrid label="anime" entries={recentActivity(anilist.anime)} type="anime" />
+          <MediaGrid label="manga" entries={recentActivity(anilist.manga)} type="manga" />
+        </section>
+      )}
+    </Layout>
+  )
+}

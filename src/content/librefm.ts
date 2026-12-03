@@ -9,14 +9,42 @@ export interface Track {
   ts: number | null
 }
 
+export interface ArtistPlays {
+  name: string
+  url: string
+  plays: number
+}
+
+export interface DayPlays {
+  date: Date // local midnight
+  plays: number
+}
+
+export interface WeekStats {
+  total: number
+  days: DayPlays[] // oldest first, today last
+  topArtists: ArtistPlays[]
+}
+
 export interface LibrefmData {
   nowPlaying: Track | null
   recent: Track[]
+  week: WeekStats
 }
 
 // GNU FM implements the Last.fm 2.0 API; read methods need no API key
 const LIBREFM_API = 'https://libre.fm/2.0/'
 const TTL = 5 * 60 * 1000
+const WEEK_DAYS = 7
+const TOP_ARTISTS = 3
+// upper bound on scrobbles counted for the weekly stats (one request)
+const WEEK_LIMIT = 1000
+
+const EMPTY: LibrefmData = {
+  nowPlaying: null,
+  recent: [],
+  week: { total: 0, days: [], topArtists: [] },
+}
 
 let cache: { data: LibrefmData; ts: number } | null = null
 
@@ -53,6 +81,67 @@ function parseTrack(t: any): Track {
   }
 }
 
+// user.getRecentTracks; returns null after logging a failure
+async function fetchRecentTracks(
+  username: string,
+  params: Record<string, string | number>
+): Promise<Track[] | null> {
+  const query = new URLSearchParams({
+    method: 'user.getRecentTracks',
+    user: username,
+    format: 'json',
+    ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
+  })
+  const res = await fetch(`${LIBREFM_API}?${query}`)
+  if (!res.ok) {
+    const body = (await res.text()).slice(0, 500)
+    logger.error('librefm', 'request failed', { status: res.status, body })
+    return null
+  }
+
+  const json = await res.json()
+  // API errors come back as HTTP 200 with an error object
+  if (json.error) {
+    logger.error('librefm', 'api error', { error: json.error })
+    return null
+  }
+
+  // a single track is returned as an object rather than an array
+  const raw = json.recenttracks?.track ?? []
+  return (Array.isArray(raw) ? raw : [raw]).map(parseTrack)
+}
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+
+// track urls look like /artist/<name>/album/<album>/track/<title>
+const artistUrl = (trackUrl: string) => trackUrl.split('/album/')[0].split('/track/')[0]
+
+// days are bucketed in the server's local timezone
+function weekStats(tracks: Track[], firstDay: Date): WeekStats {
+  const days: DayPlays[] = Array.from({ length: WEEK_DAYS }, (_, i) => ({
+    date: new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate() + i),
+    plays: 0,
+  }))
+  const artists = new Map<string, ArtistPlays>()
+
+  let total = 0
+  for (const t of tracks) {
+    if (t.ts === null) continue // now playing, not scrobbled yet
+    const day = startOfDay(new Date(t.ts * 1000))
+    const bucket = days.find((d) => d.date.getTime() === day.getTime())
+    if (!bucket) continue
+    bucket.plays++
+    total++
+
+    const artist = artists.get(t.artist) ?? { name: t.artist, url: artistUrl(t.url), plays: 0 }
+    artist.plays++
+    artists.set(t.artist, artist)
+  }
+
+  const topArtists = [...artists.values()].sort((a, b) => b.plays - a.plays).slice(0, TOP_ARTISTS)
+  return { total, days, topArtists }
+}
+
 export async function getLibrefmData(): Promise<LibrefmData> {
   if (cache && Date.now() - cache.ts < TTL) return cache.data
 
@@ -60,38 +149,32 @@ export async function getLibrefmData(): Promise<LibrefmData> {
 
   if (!username) {
     logger.warn('librefm', 'missing LIBREFM_USERNAME, skipping request')
-    return { nowPlaying: null, recent: [] }
+    return EMPTY
   }
 
   try {
-    const url = `${LIBREFM_API}?method=user.getRecentTracks&user=${encodeURIComponent(username)}&format=json&limit=6`
-    const res = await fetch(url)
-    if (!res.ok) {
-      const body = (await res.text()).slice(0, 500)
-      logger.error('librefm', 'request failed', { status: res.status, body })
-      return { nowPlaying: null, recent: [] }
-    }
+    const now = new Date()
+    const firstDay = startOfDay(now)
+    firstDay.setDate(firstDay.getDate() - (WEEK_DAYS - 1))
 
-    const json = await res.json()
-    // API errors come back as HTTP 200 with an error object
-    if (json.error) {
-      logger.error('librefm', 'api error', { error: json.error })
-      return { nowPlaying: null, recent: [] }
-    }
+    // the latest-tracks request is kept separate so the list still fills after a quiet week
+    const [latest, week] = await Promise.all([
+      fetchRecentTracks(username, { limit: 6 }),
+      fetchRecentTracks(username, {
+        from: Math.floor(firstDay.getTime() / 1000),
+        limit: WEEK_LIMIT,
+      }),
+    ])
+    if (!latest) return EMPTY
 
-    // a single track is returned as an object rather than an array
-    const raw = json.recenttracks?.track ?? []
-    const tracks: any[] = Array.isArray(raw) ? raw : [raw]
+    const nowPlaying = latest[0]?.nowPlaying ? latest[0] : null
+    const recent = (nowPlaying ? latest.slice(1) : latest).slice(0, 5)
 
-    const all = tracks.map(parseTrack)
-    const nowPlaying = all[0]?.nowPlaying ? all[0] : null
-    const recent = (nowPlaying ? all.slice(1) : all).slice(0, 5)
-
-    const data: LibrefmData = { nowPlaying, recent }
+    const data: LibrefmData = { nowPlaying, recent, week: weekStats(week ?? [], firstDay) }
     cache = { data, ts: Date.now() }
     return data
   } catch (err) {
     logger.error('librefm', 'request failed', { error: String(err) })
-    return { nowPlaying: null, recent: [] }
+    return EMPTY
   }
 }
