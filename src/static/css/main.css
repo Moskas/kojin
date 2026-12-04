@@ -789,6 +789,7 @@ h3 {
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .home-photo img {
@@ -817,10 +818,26 @@ h3 {
   line-height: 1.4;
   letter-spacing: 0.05em;
   white-space: nowrap;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-photo:hover .photo-date {
   color: var(--fg);
+}
+
+/* "May 13, 2026" needs about 140px; narrower tiles drop the year */
+@container (max-width: 140px) {
+  .photo-date {
+    right: 4px;
+    bottom: 4px;
+    max-width: calc(100% - 8px);
+  }
+
+  .photo-date-year {
+    display: none;
+  }
 }
 
 /* ── garden ─────────────────────────────────────────────────── */

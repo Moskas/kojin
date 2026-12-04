@@ -20,6 +20,11 @@ function formatDate(iso: string): string {
   })
 }
 
+// "May 13"; the year is a separate span so narrow tiles can hide it
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 export const Home: FC<Props> = ({ recentPosts, aboutHtml, recentPhotos }) => (
   <Layout
     title="kojin"
@@ -91,7 +96,8 @@ export const Home: FC<Props> = ({ recentPosts, aboutHtml, recentPhotos }) => (
                   />
                   {photo.date && (
                     <span class="photo-date" aria-hidden="true">
-                      {formatDate(photo.date)}
+                      {shortDate(photo.date)}
+                      <span class="photo-date-year">, {photo.date.slice(0, 4)}</span>
                     </span>
                   )}
                 </a>
