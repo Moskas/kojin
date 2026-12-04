@@ -31,6 +31,7 @@ const EMPTY: AnilistData = { anime: [], manga: [], activity: [] }
 
 const ANILIST_API = 'https://graphql.anilist.co'
 const TTL = 5 * 60 * 1000
+const FETCH_TIMEOUT = 5000
 
 let cache: { data: AnilistData; ts: number } | null = null
 let pending: Promise<AnilistData> | null = null
@@ -82,6 +83,7 @@ async function query(
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query: body, variables }),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT),
   })
 
   if (res.status === 429) {
@@ -185,10 +187,9 @@ export async function getAnilistData(): Promise<AnilistData> {
 
   if (Date.now() < rateLimitedUntil) return cache?.data ?? EMPTY
 
-  if (pending) return pending
-
-  pending = doFetch(userId).finally(() => {
+  pending ??= doFetch(userId).finally(() => {
     pending = null
   })
-  return pending
+  // serve stale data while refreshing; only the first request waits for AniList
+  return cache?.data ?? pending
 }

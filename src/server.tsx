@@ -16,6 +16,8 @@ import { aboutRoute } from './routes/about'
 import { sitemapRoute } from './routes/sitemap'
 import { travelsRoutes } from './routes/travels'
 import { buildIndexes } from './content/index'
+import { getListenbrainzData } from './content/listenbrainz'
+import { getAnilistData } from './content/anilist'
 import { logger } from './logger'
 import { NotFound } from './views/not-found'
 
@@ -56,6 +58,9 @@ try {
   logger.error('server', 'buildIndexes failed', { error: String(err) })
   throw err
 }
+// warm the now page caches so the first visitor does not wait on the APIs
+void getListenbrainzData()
+void getAnilistData()
 logger.info('server', `kojin running at http://localhost:${port}`)
 
 export default {
