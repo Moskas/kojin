@@ -1148,21 +1148,118 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px dotted var(--fg-dim);
 }
 
-.roll-day-header time {
+.roll-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 2ch;
   font-size: 14px;
-  color: var(--fg-dim);
-}
-
-.roll-note {
-  font-size: 14px;
-  color: var(--fg-dim);
   line-height: 1.5;
+}
+
+.roll-caption time {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--fg-dim);
 }
 
 .roll-note p {
   margin: 0;
+}
+
+.roll-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: normal;
+  color: var(--fg);
+}
+
+.roll-note--dim {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-dim);
+}
+
+.roll-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5ch;
+  font-size: 14px;
+}
+
+/* ── photo index ────────────────────────────────────────────── */
+
+.photo-nav {
+  display: flex;
+  gap: 1.5ch;
+  margin: -1rem 0 2rem;
+  font-size: 14px;
+}
+
+.photo-nav a {
+  color: var(--fg-dim);
+  text-decoration: none;
+  padding: 0 0.5ch;
+}
+
+.photo-nav a:hover {
+  color: var(--fg);
+}
+
+.photo-nav a.active {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.photo-tags {
+  margin-bottom: 1.5rem;
+  font-size: 14px;
+}
+
+.photo-tags summary {
+  cursor: pointer;
+  color: var(--fg-dim);
+}
+
+.photo-tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5ch;
+  padding: 0.5rem 0 0 2ch;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.photo-grid-item {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.photo-grid-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.85;
+  transition: opacity 0.1s;
+}
+
+.photo-grid-item:hover img {
+  opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .photo-grid {
+    gap: 0.5rem;
+  }
 }
 
 .roll-strip {

@@ -1,5 +1,6 @@
 import path from 'path'
 import fs from 'fs/promises'
+import matter from 'gray-matter'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
@@ -42,14 +43,20 @@ export interface Photo {
 
 export interface DayEntry {
   date: string
+  title?: string
   noteHtml?: string
+  tags: string[]
   photos: Photo[]
 }
 
-async function readNote(dir: string): Promise<string | undefined> {
+async function readNote(dir: string): Promise<{ title?: string; html?: string; tags: string[] }> {
   const file = Bun.file(`${dir}/_note.md`)
-  if (!(await file.exists())) return undefined
-  return String(await noteProcessor.process(await file.text()))
+  if (!(await file.exists())) return { tags: [] }
+  const { data, content } = matter(await file.text())
+  const tags = Array.isArray(data.tags) ? data.tags.map(String) : []
+  const html = content.trim() ? String(await noteProcessor.process(content)) : undefined
+  const title = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : undefined
+  return { title, html, tags }
 }
 
 async function readExif(filePath: string): Promise<PhotoExif | undefined> {
@@ -92,7 +99,7 @@ export async function loadRoll(): Promise<DayEntry[]> {
   return Promise.all(
     dateDirs.map(async (date) => {
       const dayDir = `${PHOTOS_DIR}/${date}`
-      const [files, noteHtml] = await Promise.all([listImageFiles(dayDir), readNote(dayDir)])
+      const [files, note] = await Promise.all([listImageFiles(dayDir), readNote(dayDir)])
       const photos = await Promise.all(
         files.map(async (filename) => {
           const base = path.basename(filename, path.extname(filename))
@@ -105,7 +112,7 @@ export async function loadRoll(): Promise<DayEntry[]> {
           }
         })
       )
-      return { date, noteHtml, photos: photos.filter((p) => p !== null) }
+      return { date, title: note.title, noteHtml: note.html, tags: note.tags, photos }
     })
   )
 }

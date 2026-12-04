@@ -87,7 +87,7 @@ export const Home: FC<Props> = ({ recentPosts, aboutHtml, recentPhotos }) => (
           <div class="home-photo-strip">
             {joinNodes(
               recentPhotos.map((photo) => (
-                <a key={photo.base} href={`/photos#${photo.date}`} class="home-photo">
+                <a key={photo.base} href={`/photos/feed#${photo.date}`} class="home-photo">
                   <img
                     src={photo.thumb}
                     alt={photo.date ? `photo from ${formatDate(photo.date)}` : 'recent photo'}

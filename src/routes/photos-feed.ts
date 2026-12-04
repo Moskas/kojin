@@ -28,8 +28,8 @@ photosFeedRoute.get('/', async (c) => {
       return `
     <entry>
       <id>${SITE_URL}/photos#${day.date}</id>
-      <title>${escape(formatDate(day.date))}</title>
-      <link href="${SITE_URL}/photos#${day.date}" />
+      <title>${escape(day.title ?? formatDate(day.date))}</title>
+      <link href="${SITE_URL}/photos/feed#${day.date}" />
       <updated>${day.date}T00:00:00Z</updated>
       <content type="html"><![CDATA[${content}]]></content>
     </entry>`

@@ -53,6 +53,7 @@ sitemapRoute.get('/', async (c) => {
       title: 'photos',
       links: [
         { url: '/photos', label: 'photos' },
+        { url: '/photos/feed', label: 'photos feed' },
         { url: '/photos/feed.xml', label: 'photos atom feed' },
       ],
     },
