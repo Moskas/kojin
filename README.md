@@ -14,7 +14,7 @@ Built with [Bun](https://bun.sh), [Hono](https://hono.dev) JSX, SQLite (FTS5), a
 - Photo roll with resized WebP images generated on first request and cached on disk
 - Full-text search
 - Travel logs, projects, bookshelf, watchlist, uses, and now pages
-- Optional libre.fm and AniList data on the now page
+- Optional ListenBrainz and AniList data on the now page
 
 ## Development
 
@@ -74,14 +74,14 @@ the server restarts.
 
 All variables are optional. The now page integrations need their variables set to show data.
 
-| Variable          | Default                 | Purpose                 |
-| ----------------- | ----------------------- | ----------------------- |
-| `PORT`            | `3000`                  | HTTP listen port        |
-| `DB_PATH`         | `kojin.db`              | SQLite file path        |
-| `SITE_URL`        | `http://localhost:3000` | Public URL of the site  |
-| `SITE_AUTHOR`     | `kojin`                 | Feed author name        |
-| `LIBREFM_USERNAME` |                        | libre.fm username       |
-| `ANILIST_USER_ID` |                         | AniList numeric user ID |
+| Variable                | Default                 | Purpose                 |
+| ----------------------- | ----------------------- | ----------------------- |
+| `PORT`                  | `3000`                  | HTTP listen port        |
+| `DB_PATH`               | `kojin.db`              | SQLite file path        |
+| `SITE_URL`              | `http://localhost:3000` | Public URL of the site  |
+| `SITE_AUTHOR`           | `kojin`                 | Feed author name        |
+| `LISTENBRAINZ_USERNAME` |                         | ListenBrainz username   |
+| `ANILIST_USER_ID`       |                         | AniList numeric user ID |
 
 ## Deployment
 

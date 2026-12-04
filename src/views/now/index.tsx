@@ -1,13 +1,13 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
-import type { LibrefmData, Track, WeekStats } from '../../content/librefm'
+import type { ListenbrainzData, Track, WeekStats } from '../../content/listenbrainz'
 import type { ActivityDay, AnilistData, MediaEntry } from '../../content/anilist'
 import { Sep } from '../text-sep'
 
 type Props = {
   nowHtml: string
   updated: string
-  librefm: LibrefmData
+  listenbrainz: ListenbrainzData
   anilist: AnilistData
 }
 
@@ -20,17 +20,28 @@ function timeAgo(unixSecs: number): string {
   return `${Math.floor(diff / 2592000)}mo ago`
 }
 
-const TrackItem: FC<{ track: Track }> = ({ track }) => (
-  <li class="now-track">
+// external link with a full-text tooltip; plain text when there is no url
+// (listens without MusicBrainz IDs have nothing to link to)
+const MaybeLink: FC<{ class: string; href: string; text: string }> = (props) =>
+  props.href ? (
     <a
-      class="now-track-title"
-      href={track.url}
-      title={track.title}
+      class={props.class}
+      href={props.href}
+      title={props.text}
       target="_blank"
       rel="noopener noreferrer"
     >
-      {track.title}
+      {props.text}
     </a>
+  ) : (
+    <span class={props.class} title={props.text}>
+      {props.text}
+    </span>
+  )
+
+const TrackItem: FC<{ track: Track }> = ({ track }) => (
+  <li class="now-track">
+    <MaybeLink class="now-track-title" href={track.url} text={track.title} />
     <Sep text=" — " />
     <span class="now-track-artist" title={track.artist}>
       {track.artist}
@@ -56,22 +67,14 @@ const WeekSummary: FC<{ week: WeekStats }> = ({ week }) => {
       <ul class="now-track-list">
         {week.topArtists.map((a) => (
           <li key={a.name} class="now-track">
-            <a
-              class="now-track-title"
-              href={a.url}
-              title={a.name}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {a.name}
-            </a>
+            <MaybeLink class="now-track-title" href={a.url} text={a.name} />
             <Sep text=" - " />
             <span class="now-track-time">{plural(a.plays, 'play')}</span>
           </li>
         ))}
       </ul>
 
-      <h3 class="now-media-label">scrobbles · last 7 days · {week.total} total</h3>
+      <h3 class="now-media-label">listens · last 7 days · {week.total} total</h3>
       <ul class="now-bars">
         {week.days.map((d, i) => {
           const today = i === week.days.length - 1
@@ -84,7 +87,7 @@ const WeekSummary: FC<{ week: WeekStats }> = ({ week }) => {
             <li
               key={d.date.getTime()}
               class={today ? 'now-bar now-bar--today' : 'now-bar'}
-              title={`${date} · ${plural(d.plays, 'scrobble')}`}
+              title={`${date} · ${plural(d.plays, 'listen')}`}
             >
               <span class="now-bar-label">
                 {d.date.toLocaleDateString('en-US', { weekday: 'short' })}
@@ -274,8 +277,10 @@ const recentActivity = (entries: MediaEntry[]) => {
   return entries.filter((e) => e.updatedAt >= cutoff)
 }
 
-export const NowPage: FC<Props> = ({ nowHtml, updated, librefm, anilist }) => {
-  const tracks = librefm.nowPlaying ? [librefm.nowPlaying, ...librefm.recent] : librefm.recent
+export const NowPage: FC<Props> = ({ nowHtml, updated, listenbrainz, anilist }) => {
+  const tracks = listenbrainz.nowPlaying
+    ? [listenbrainz.nowPlaying, ...listenbrainz.recent]
+    : listenbrainz.recent
   return (
     <Layout title="Now">
       <section class="page-header">
@@ -288,12 +293,12 @@ export const NowPage: FC<Props> = ({ nowHtml, updated, librefm, anilist }) => {
       {tracks.length > 0 && (
         <section class="now-section">
           <h2 class="now-section-title">
-            <a href="https://libre.fm/user/Moskas/">libre.fm</a>
+            <a href="https://listenbrainz.org/user/Moskas/">listenbrainz</a>
           </h2>
           <div class="now-listen">
-            {librefm.week.total > 0 && (
+            {listenbrainz.week.total > 0 && (
               <div class="now-listen-side">
-                <WeekSummary week={librefm.week} />
+                <WeekSummary week={listenbrainz.week} />
               </div>
             )}
             <ul class="now-track-list">
