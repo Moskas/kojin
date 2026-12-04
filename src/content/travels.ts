@@ -94,7 +94,7 @@ function makePhotos(
     return {
       filename,
       base,
-      thumb: `/travels/img/${country}/${city}/${date}/dither-${base}.webp`,
+      thumb: `/travels/img/${country}/${city}/${date}/thumb-${base}.webp`,
       medium: `/travels/img/${country}/${city}/${date}/medium-${base}.webp`,
     }
   })

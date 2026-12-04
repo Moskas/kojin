@@ -67,8 +67,7 @@ SQLite via `bun:sqlite`, file `kojin.db` (gitignored). Two tables:
 
 Shared by photos and travels. sharp renders on first request and caches to `cache/photos/<date>/`
 and `cache/travels/<country>/<city>/<date>/` (gitignored):
-- `dither-<base>.webp` — grid image: 480px wide, Floyd–Steinberg dithered against the fixed xterm
-  256-colour palette (`src/content/dither.ts`), WebP q20
+- `thumb-<base>.webp` — grid image: 600px tall, natural width, WebP q80
 - `medium-<base>.webp` — lightbox/og/feed image: 1600px wide, WebP q87
 
 The `/photos/img/...` and `/travels/img/...` routes validate path segments, regenerate a variant if
