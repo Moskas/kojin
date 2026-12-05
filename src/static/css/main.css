@@ -3329,3 +3329,91 @@ h3 {
   color: var(--fg-dim);
   margin: 0.5rem 0 1.5rem;
 }
+
+/* ── blogroll ────────────────────────────────────────────────── */
+
+.blogroll-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* separators match .post-list--separated on the blog index */
+.blogroll-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.blogroll-item:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.blogroll-button {
+  flex-shrink: 0;
+  display: block;
+  width: 88px;
+  height: 31px;
+}
+
+/* same striped placeholder as bookshelf/watchlist covers, sized to an 88x31 button */
+.blogroll-button-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.4rem;
+  line-height: 29px;
+  text-align: center;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--bookshelf-stripe1) 0 4px,
+    var(--bookshelf-stripe2) 4px 8px
+  );
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blogroll-button img {
+  display: block;
+  width: 88px;
+  height: 31px;
+  image-rendering: pixelated;
+}
+
+.blogroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.blogroll-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1ch;
+}
+
+.blogroll-title a {
+  color: var(--fg);
+}
+
+.blogroll-title .blogroll-feed {
+  color: var(--fg-dim);
+  font-size: 14px;
+}
+
+.blogroll-description {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg-dim);
+}

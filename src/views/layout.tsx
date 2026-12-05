@@ -124,6 +124,8 @@ export const Layout: FC<Props> = ({
                   <Sep text=" | " />
                   <a href="/uses">uses</a>
                   <Sep text=" | " />
+                  <a href="/blogroll">blogroll</a>
+                  <Sep text=" | " />
                   <a href="/now">now</a>
                 </span>
               </details>

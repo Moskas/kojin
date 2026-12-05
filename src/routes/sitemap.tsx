@@ -21,6 +21,7 @@ sitemapRoute.get('/', async (c) => {
         { url: '/about', label: 'about' },
         { url: '/now', label: 'now' },
         { url: '/uses', label: 'uses' },
+        { url: '/blogroll', label: 'blogroll' },
         { url: '/bookshelf', label: 'bookshelf' },
         { url: '/search', label: 'search' },
         { url: '/feed.xml', label: 'atom feed' },

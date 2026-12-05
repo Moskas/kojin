@@ -15,6 +15,7 @@ import { nowRoute } from './routes/now'
 import { aboutRoute } from './routes/about'
 import { sitemapRoute } from './routes/sitemap'
 import { travelsRoutes } from './routes/travels'
+import { blogrollRoute } from './routes/blogroll'
 import { buildIndexes } from './content/index'
 import { getListenbrainzData } from './content/listenbrainz'
 import { getAnilistData } from './content/anilist'
@@ -41,6 +42,7 @@ app.route('/photos/feed.xml', photosFeedRoute)
 app.route('/photos', photosRoutes)
 app.route('/projects', projectsRoutes)
 app.route('/uses', usesRoute)
+app.route('/blogroll', blogrollRoute)
 app.route('/bookshelf', bookshelfRoute)
 app.route('/watchlist', watchlistRoute)
 app.route('/search', searchRoutes)
