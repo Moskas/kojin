@@ -71,6 +71,7 @@ export const Layout: FC<Props> = ({
         />
         <script src="/static/js/nav.js" defer></script>
         <script src="/static/js/theme.js" defer></script>
+        <script src="/static/js/scroll-top.js" defer></script>
       </head>
       <body>
         <div>
@@ -141,6 +142,19 @@ export const Layout: FC<Props> = ({
         <main id="main" class={mainClass}>
           {children}
         </main>
+        <button id="scroll-top" class="scroll-top" aria-label="back to top" type="button">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </button>
         <footer>
           <div class="footer-inner">
             <div class="footer-left">

@@ -1782,6 +1782,66 @@ h3 {
   content: '- ';
 }
 
+/* ── scroll to top ──────────────────────────────────────────── */
+
+/* shown by scroll-top.js once the site header leaves the viewport */
+.scroll-top {
+  --scroll-top-gap: 1.5rem;
+  /* buttons don't inherit the page font; without this, var(--col) in ch resolves against the
+     smaller UI font and the button lands inside the column instead of beside it */
+  font: inherit;
+  position: fixed;
+  right: 1rem;
+  bottom: var(--scroll-top-gap);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  color: var(--fg-dim);
+  background: var(--bg);
+  padding: 0.5rem;
+  cursor: pointer;
+  opacity: 0;
+  /* visibility keeps the hidden button out of the tab order; delayed so the fade-out plays */
+  visibility: hidden;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease,
+    visibility 0s linear 0.15s;
+}
+
+.scroll-top.visible {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease;
+}
+
+.scroll-top:hover {
+  color: var(--fg);
+}
+
+.scroll-top svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* from here the gutter beside the column fits the button; align it with the ToC sidebar */
+@media (min-width: 960px) {
+  .scroll-top {
+    right: auto;
+    left: calc(50vw + var(--col) / 2 + 2rem);
+  }
+}
+
+@media print {
+  .scroll-top {
+    display: none;
+  }
+}
+
 /* ── wide post layout (blog post with ToC sidebar) ──────────── */
 
 /* below this width the space beside the 80ch column is too narrow for readable titles */
@@ -1792,7 +1852,8 @@ h3 {
     /* anchor to the right edge of the centered var(--col) column */
     left: calc(50vw + var(--col) / 2 + 2rem);
     width: min(36ch, calc(50vw - var(--col) / 2 - 3rem));
-    max-height: calc(100vh - 4.5rem);
+    /* leaves room below for the scroll-to-top button sharing this gutter */
+    max-height: calc(100vh - 8.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
