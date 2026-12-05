@@ -3388,6 +3388,11 @@ h3 {
   height: 31px;
 }
 
+.blogroll-button,
+.blogroll-button:hover {
+  text-decoration: none;
+}
+
 /* same striped placeholder as bookshelf/watchlist covers, sized to an 88x31 button */
 .blogroll-button-ph {
   display: block;

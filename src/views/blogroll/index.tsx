@@ -3,7 +3,11 @@ import { Layout } from '../layout'
 import type { BlogrollEntry } from '../../content/blogroll'
 import { Sep, Selected, joinNodes } from '../text-sep'
 
-const DESCRIPTION = 'Blogs I enjoy reading.'
+// short form for the meta/og description; the page shows the full text
+const META_DESCRIPTION = 'Blogs and personal websites I enjoy reading.'
+const DESCRIPTION =
+  `${META_DESCRIPTION} I'm bad at writing descriptions, so sorry if some of these sound off, ` +
+  `don't do the sites justice, or are missing entirely.`
 
 const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' }
 
@@ -64,7 +68,7 @@ export const BlogrollPage: FC<{ blogs: BlogrollEntry[]; showButtons: boolean }> 
   blogs,
   showButtons,
 }) => (
-  <Layout title="Blogroll" description={DESCRIPTION}>
+  <Layout title="Blogroll" description={META_DESCRIPTION}>
     <section class="page-header">
       <h1>blogroll</h1>
       <p class="page-description">{DESCRIPTION}</p>
