@@ -54,9 +54,34 @@
   font-display: block;
 }
 
+/* Japanese/Korean fallback on the same 16px grid as Terminess. The file is a subset built by
+   `nix run .#subset-cjk-font`; keep unicode-range in sync with the ranges in flake.nix. No local()
+   because an installed Unifont is likely the base build with Chinese glyph forms. The weight range
+   stops bold text from being synthesized, which smears pixel glyphs. */
+@font-face {
+  font-family: 'Unifont JP';
+  src: url('/static/fonts/unifont-jp.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range:
+    U+1100-11FF, U+3000-30FF, U+3130-318F, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7AF, U+FF00-FFEF;
+}
+
+/* same file scaled so CJK stays at a crisp 16px inside 12px text */
+@font-face {
+  font-family: 'Unifont JP 12';
+  src: url('/static/fonts/unifont-jp.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  size-adjust: 133.333%;
+  unicode-range:
+    U+1100-11FF, U+3000-30FF, U+3130-318F, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7AF, U+FF00-FFEF;
+}
+
 :root {
   --font:
-    'Terminess', 'Terminess Nerd Font Mono', Terminus, 'Lucida Console', 'Courier New', monospace;
+    'Terminess', 'Unifont JP', 'Terminess Nerd Font Mono', Terminus, 'Lucida Console',
+    'Courier New', monospace;
   --col: 80ch;
 
   /* dark (default) */
@@ -142,6 +167,9 @@ footer {
   max-width: var(--col);
   margin-left: auto;
   margin-right: auto;
+  /* auto margins land the column on a half pixel when the leftover width is odd, which blurs
+     the unhinted Unifont JP outlines; round the left margin down to a whole pixel instead */
+  margin-left: max(0px, round(down, (100% - var(--col)) / 2, 1px));
   padding-left: 1rem;
   padding-right: 1rem;
 }
@@ -3365,7 +3393,8 @@ h3 {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 0 0.4rem;
+  /* whole pixels so CJK glyphs start on the pixel grid (see the column layout note) */
+  padding: 0 6px;
   line-height: 29px;
   text-align: center;
   background: repeating-linear-gradient(
@@ -3374,6 +3403,7 @@ h3 {
     var(--bookshelf-stripe2) 4px 8px
   );
   border: 1px solid var(--border);
+  font-family: 'Terminess', 'Unifont JP 12', monospace;
   font-size: 12px;
   color: var(--fg-dim);
   text-decoration: none;

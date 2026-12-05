@@ -13,7 +13,12 @@ bun run build      # compile to a single binary: ./kojin
 bun run start      # run without watch
 bun run lint       # typecheck
 nix fmt            # format (same as `bun run format`)
+nix run .#subset-cjk-font   # rebuild src/static/fonts/unifont-jp.woff2 after adding Japanese/Korean text
 ```
+
+Japanese/Korean text falls back to a subset of GNU Unifont JP (pinned in `flake.nix`) containing
+only the kana plus the CJK/Hangul characters found in `content/` and `src/views/`. Characters
+missing from the subset render in a system font until the subset is rebuilt.
 
 Formatting is driven by `treefmt.toml`: prettier (`.prettierrc.json`: 2 spaces, single quotes, no semicolons, 100 cols) for ts/tsx/js/css/json, nixfmt for `.nix`. `content/` is excluded.
 

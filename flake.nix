@@ -30,6 +30,59 @@
           text = ''treefmt "$@"'';
         };
 
+        # Fallback for Japanese/Korean text: 16px bitmap grid like Terminess, CJK two cells wide
+        unifont-jp = pkgs.fetchurl {
+          url = "https://unifoundry.com/pub/unifont/unifont-18.0.02/font-builds/unifont_jp-18.0.02.otf";
+          hash = "sha256-ZIU9vMBIBAQzul0IMH/nS8dmLMOdxeaAU9YsF6NzN4g=";
+        };
+
+        # Subsets Unifont JP to the CJK/Hangul characters used in content/ and src/views/.
+        # Rerun after adding Japanese or Korean text: nix run .#subset-cjk-font
+        subset-cjk-font = pkgs.writeShellApplication {
+          name = "kojin-subset-cjk-font";
+          runtimeInputs = [
+            (pkgs.python3.withPackages (p: [
+              p.fonttools
+              p.brotli
+            ]))
+          ];
+          text = ''
+            if [ ! -d content ] || [ ! -d src/views ]; then
+              echo "run from the project root" >&2
+              exit 1
+            fi
+            out=src/static/fonts/unifont-jp.woff2
+            codepoints=$(mktemp)
+            trap 'rm -f "$codepoints"' EXIT
+
+            # keep these ranges in sync with unicode-range in src/static/css/main.css
+            python3 -I - > "$codepoints" <<'EOF'
+            import pathlib
+            RANGES = [
+                (0x1100, 0x11FF), (0x3000, 0x30FF), (0x3130, 0x318F), (0x3400, 0x4DBF),
+                (0x4E00, 0x9FFF), (0xAC00, 0xD7AF), (0xFF00, 0xFFEF),
+            ]
+            # CJK punctuation and all kana are small enough to always include
+            used = set(range(0x3000, 0x3100))
+            for root in ("content", "src/views"):
+                for path in pathlib.Path(root).rglob("*"):
+                    if path.suffix not in (".md", ".ts", ".tsx", ".yaml"):
+                        continue
+                    for ch in path.read_text(errors="ignore"):
+                        if any(lo <= ord(ch) <= hi for lo, hi in RANGES):
+                            used.add(ord(ch))
+            print("\n".join(f"U+{c:04X}" for c in sorted(used)))
+            EOF
+
+            pyftsubset ${unifont-jp} \
+              --unicodes-file="$codepoints" \
+              --name-IDs=0,1,2,3,4,5,6,13,14 \
+              --flavor=woff2 \
+              --output-file="$out"
+            echo "$out: $(wc -l < "$codepoints") codepoints, $(wc -c < "$out") bytes"
+          '';
+        };
+
         kojin-deps = pkgs.stdenv.mkDerivation {
           pname = "kojin-deps";
           version = "0.1.0";
@@ -102,6 +155,11 @@
       in
       {
         packages.default = kojin;
+
+        apps.subset-cjk-font = {
+          type = "app";
+          program = "${subset-cjk-font}/bin/kojin-subset-cjk-font";
+        };
 
         inherit formatter;
 
