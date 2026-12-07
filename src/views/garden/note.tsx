@@ -2,7 +2,7 @@ import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import { NOTE_STATUS_LABEL } from '../../content/garden'
 import type { Note, BacklinkEntry } from '../../content/garden'
-import { Sep, joinNodes } from '../text-sep'
+import { DraftBadge, Sep, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -37,6 +37,7 @@ export const GardenNote: FC<Props> = ({ note, backlinks, prev, next }) => {
           <h1 class="garden-note-title">
             <span class="hash" aria-hidden="true"></span>
             {title}
+            <DraftBadge draft={frontmatter.draft} />
           </h1>
           <div class="garden-note-meta">
             <span>

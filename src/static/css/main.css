@@ -885,6 +885,10 @@ h3 {
   align-items: baseline;
 }
 
+.draft-badge {
+  color: var(--bookshelf-hold);
+}
+
 .garden-status--draft {
   color: var(--bookshelf-hold);
 }

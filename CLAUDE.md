@@ -8,7 +8,8 @@ This project requires Bun and system `vips` (for sharp). Both are provided via t
 
 ```
 nix develop        # enter the shell (direnv does this automatically via .envrc)
-bun run dev        # start server with file watching on http://localhost:3000
+bun run dev        # start server with file watching on http://localhost:3000 (drafts shown)
+bun run new blog "Title"   # scaffold a draft; also: note "Title", travel <country> <city> [date]
 bun run build      # compile to a single binary: ./kojin
 bun run start      # run without watch
 bun run lint       # typecheck
@@ -48,8 +49,8 @@ src/content/<section>.ts   — reads/parses files from content/, returns typed s
 ### Content directories
 
 ```
-content/blog/       YYYY-MM-DD-slug.md   frontmatter: title, date, tags[], draft, description
-content/garden/     slug.md              frontmatter: title, tags[], created, updated, status (draft|wip|complete), description
+content/blog/       slug.md              frontmatter: title, date, tags[], draft, description
+content/garden/     slug.md              frontmatter: title, tags[], created, updated, status (draft|wip|complete), description, draft
 content/photos/     YYYY-MM-DD/          one directory per day; drop JPEGs in; _note.md optional (frontmatter: tags[])
 content/projects/   slug.md              frontmatter: title, description, tech[], url, source, status, year
 content/about.md                         rendered on the home page
@@ -57,9 +58,17 @@ content/about.md                         rendered on the home page
 
 ### Slugs
 
-- Blog: filename `2026-01-15-my-post.md` → URL slug `my-post` (date prefix stripped)
+- Blog: filename `my-post.md` → URL slug `my-post`; posts are ordered by frontmatter `date`
 - Garden: filename `note-name.md` → URL slug `note-name`
 - Photos: directory name is the date (`YYYY-MM-DD`); used as the cache key
+
+### Drafts
+
+`draft: true` in the frontmatter of a blog post, garden note or travel entry `_note.md` hides it
+everywhere (lists, detail pages, feed, sitemap, search, backlinks, wiki-link peeks, travel images)
+unless `SHOW_DRAFTS=1`. `bun run dev` sets it; `start` and the compiled binary do not. The check
+lives in `src/content/drafts.ts` (`isPublished`). Garden `status: draft` is unrelated: a public
+growth stage. `bun run new` (`scripts/new.ts`) scaffolds drafts.
 
 ### Database (`src/db/index.ts`)
 
@@ -98,6 +107,7 @@ All views use Hono JSX (`jsxImportSource: "hono/jsx"` in `tsconfig.json`). HTML 
 | `SITE_AUTHOR` | `kojin` | Used in Atom feed |
 | `LISTENBRAINZ_USERNAME` | — | ListenBrainz username (now page) |
 | `ANILIST_USER_ID` | — | AniList numeric user ID (now page) |
+| `SHOW_DRAFTS` | — | `1` shows drafts (set by `bun run dev`) |
 
 ## Deployment
 

@@ -13,6 +13,7 @@ import type { Plugin } from 'unified'
 import { visit, SKIP } from 'unist-util-visit'
 import { toString } from 'mdast-util-to-string'
 import { upsertBacklink, getBacklinks } from '../db/index'
+import { isPublished } from './drafts'
 
 export type NoteStatus = 'draft' | 'wip' | 'complete'
 
@@ -25,6 +26,7 @@ export interface NoteFrontmatter {
   updated?: string
   status?: NoteStatus
   description?: string
+  draft?: boolean
 }
 
 export interface Note {
@@ -62,6 +64,7 @@ function readPeek(dir: string, slug: string): NotePeek | null {
   const filePath = `${dir}/${slug}.md`
   if (!existsSync(filePath)) return null
   const { data, content } = matter(readFileSync(filePath, 'utf8'))
+  if (!isPublished(data)) return null
   return {
     title: (data.title as string) ?? slug,
     status: NOTE_STATUSES.includes(data.status) ? data.status : 'draft',
@@ -215,9 +218,11 @@ function fileToSlug(filename: string): string {
   return path.basename(filename, '.md')
 }
 
-async function parseNote(filePath: string): Promise<Note> {
+// Null for drafts that are hidden, before rendering records their wiki-links as backlinks
+async function parseNote(filePath: string): Promise<Note | null> {
   const source = await Bun.file(filePath).text()
   const { data, content } = matter(source)
+  if (!isPublished(data)) return null
   const filename = path.basename(filePath)
   const slug = fileToSlug(filename)
 
@@ -257,7 +262,8 @@ export function filterNotes(notes: Note[], query: GardenQuery): Note[] {
 export async function listNotes(dir: string): Promise<Note[]> {
   const glob = new Bun.Glob('*.md')
   const files = [...glob.scanSync(dir)].sort()
-  return Promise.all(files.map((f) => parseNote(`${dir}/${f}`)))
+  const notes = await Promise.all(files.map((f) => parseNote(`${dir}/${f}`)))
+  return notes.filter((n) => n !== null)
 }
 
 export async function loadNote(dir: string, slug: string): Promise<Note | null> {
@@ -315,6 +321,7 @@ export async function resolveBacklinks(
     const file = Bun.file(filePath)
     if (!(await file.exists())) continue
     const { data, content } = matter(await file.text())
+    if (!isPublished(data)) continue
     entries.push({
       slug,
       title: (data.title as string) ?? slug,

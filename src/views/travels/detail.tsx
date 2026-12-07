@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import type { TravelEntry } from '../../content/travels'
-import { joinNodes } from '../text-sep'
+import { DraftBadge, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -28,6 +28,7 @@ export const TravelDetail: FC<Props> = ({ entry }) => (
     <section class="page-header">
       <h1>
         travels / {entry.country} / {entry.city}
+        <DraftBadge draft={entry.draft} />
       </h1>
       <p class="page-description">
         <time dateTime={entry.date}>{formatDate(entry.date)}</time>

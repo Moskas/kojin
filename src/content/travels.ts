@@ -13,6 +13,7 @@ import {
   generateCachedImage as generateImage,
   type CachedImage,
 } from './images'
+import { isPublished } from './drafts'
 
 const TRAVELS_DIR = `${process.cwd()}/content/travel`
 const CACHE_DIR = `${process.cwd()}/cache/travels`
@@ -35,6 +36,7 @@ export interface TravelEntry {
   city: string
   date: string
   year: string
+  draft?: boolean
   description?: string
   noteHtml?: string
   photos: TravelPhoto[]
@@ -54,7 +56,7 @@ export interface TravelCountry {
 
 async function readNote(
   dir: string
-): Promise<{ html?: string; description?: string; preview?: string[] }> {
+): Promise<{ html?: string; description?: string; preview?: string[]; draft?: boolean }> {
   const file = Bun.file(`${dir}/_note.md`)
   if (!(await file.exists())) return {}
   const raw = await file.text()
@@ -64,6 +66,7 @@ async function readNote(
     html: content.trim() ? html : undefined,
     description: data.description,
     preview: Array.isArray(data.preview) ? data.preview : undefined,
+    draft: data.draft === true,
   }
 }
 
@@ -78,6 +81,7 @@ export async function generateCachedImage(
 ): Promise<CachedImage | null> {
   if (!isEntryPath(country, city, date)) return null
   const key = `${country}/${city}/${date}`
+  if (!isPublished(await readNote(`${TRAVELS_DIR}/${key}`))) return null
   return generateImage(`${TRAVELS_DIR}/${key}`, `${CACHE_DIR}/${key}`, filename)
 }
 
@@ -148,12 +152,17 @@ export async function loadTravels(): Promise<TravelCountry[]> {
                 date,
                 year: date.slice(0, 4),
                 description: note.description,
+                draft: note.draft,
                 photos: makePhotos(previewFiles, country, city, date),
               } satisfies TravelEntry
             })
           )
 
-          return { city, entries, noteHtml: cityNote.html } satisfies TravelCity
+          return {
+            city,
+            entries: entries.filter(isPublished),
+            noteHtml: cityNote.html,
+          } satisfies TravelCity
         })
       )
 
@@ -177,6 +186,7 @@ export async function loadEntry(
   const entryDir = `${TRAVELS_DIR}/${country}/${city}/${date}`
   const [files, note] = await Promise.all([listImageFiles(entryDir), readNote(entryDir)])
   if (files.length === 0 && !note.html) return null
+  if (!isPublished(note)) return null
 
   return {
     country,
@@ -184,6 +194,7 @@ export async function loadEntry(
     date,
     year: date.slice(0, 4),
     description: note.description,
+    draft: note.draft,
     noteHtml: note.html,
     photos: makePhotos(files, country, city, date),
   }

@@ -2,7 +2,7 @@ import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import { NOTE_STATUS_LABEL as STATUS_LABEL } from '../../content/garden'
 import type { Note, NoteStatus, GardenQuery } from '../../content/garden'
-import { Sep, Selected, joinNodes } from '../text-sep'
+import { DraftBadge, Sep, Selected, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -36,6 +36,7 @@ const NoteRow: FC<{ note: Note; query: GardenQuery }> = ({ note, query }) => (
   <li class="garden-note-item">
     <h3>
       <a href={`/garden/${note.slug}`}>{note.frontmatter.title ?? note.slug}</a>
+      <DraftBadge draft={note.frontmatter.draft} />
     </h3>
     <div class="garden-note-meta">
       <span>

@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import type { ParsedContent, TocItem } from '../../content/parser'
-import { Sep, joinNodes } from '../text-sep'
+import { DraftBadge, Sep, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -54,7 +54,10 @@ export const BlogPost: FC<Props> = ({ post, prev, next }) => (
         <TocLinks items={post.headings} />
       </nav>
       <header class="post-header">
-        <h1>{post.frontmatter.title}</h1>
+        <h1>
+          {post.frontmatter.title}
+          <DraftBadge draft={post.frontmatter.draft} />
+        </h1>
         <time dateTime={post.frontmatter.date}>{formatDate(post.frontmatter.date)}</time>
         {post.frontmatter.tags && (
           <div class="tags">

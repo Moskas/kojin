@@ -10,3 +10,7 @@ export function joinNodes(nodes: unknown[], text = ', '): unknown[] {
 // marks the active filter chip for text browsers; aria-current covers screen readers
 export const Selected: FC<{ active: boolean }> = ({ active }) =>
   active ? <Sep text=" (selected)" /> : null
+
+// Only drafts reach the views when SHOW_DRAFTS=1, so this marks them in dev
+export const DraftBadge: FC<{ draft?: boolean }> = ({ draft }) =>
+  draft ? <span class="draft-badge"> [draft]</span> : null

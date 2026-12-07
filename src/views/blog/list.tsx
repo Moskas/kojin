@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import type { ParsedContent } from '../../content/parser'
-import { Sep, Selected, joinNodes } from '../text-sep'
+import { DraftBadge, Sep, Selected, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -100,6 +100,7 @@ export const BlogList: FC<Props> = ({
             <time dateTime={post.frontmatter.date}>{formatDate(post.frontmatter.date)}</time>
             <Sep text=" - " />
             <a href={`/blog/${post.slug}`}>{post.frontmatter.title}</a>
+            <DraftBadge draft={post.frontmatter.draft} />
             {post.frontmatter.description && (
               <p class="post-description">{post.frontmatter.description}</p>
             )}

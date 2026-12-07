@@ -1,5 +1,6 @@
 import matter from 'gray-matter'
 import { clearSearchIndex, clearBacklinks, indexContent, upsertBacklink } from '../db/index'
+import { isPublished } from './drafts'
 
 const BLOG_DIR = `${process.cwd()}/content/blog`
 const GARDEN_DIR = `${process.cwd()}/content/garden`
@@ -11,7 +12,7 @@ async function slugsInDir(dir: string, pattern: string): Promise<string[]> {
 }
 
 function fileToSlug(filename: string): string {
-  return filename.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '')
+  return filename.replace(/\.md$/, '')
 }
 
 export async function buildIndexes(): Promise<void> {
@@ -22,7 +23,7 @@ export async function buildIndexes(): Promise<void> {
   for (const file of blogFiles) {
     const source = await Bun.file(`${BLOG_DIR}/${file}`).text()
     const { data, content } = matter(source)
-    if (data.draft) continue
+    if (!isPublished(data)) continue
     indexContent(fileToSlug(file), data.title ?? file, content, 'blog')
   }
 
@@ -30,7 +31,8 @@ export async function buildIndexes(): Promise<void> {
   for (const file of gardenFiles) {
     const source = await Bun.file(`${GARDEN_DIR}/${file}`).text()
     const { data, content } = matter(source)
-    const slug = file.replace(/\.md$/, '')
+    if (!isPublished(data)) continue
+    const slug = fileToSlug(file)
     indexContent(slug, data.title ?? slug, content, 'garden')
 
     let m

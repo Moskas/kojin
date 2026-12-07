@@ -30,13 +30,14 @@ bun run dev      # http://localhost:3000, restarts on file changes
 Start the server from the project root, because content paths are resolved from the working
 directory.
 
-| Command         | Purpose                     |
-| --------------- | --------------------------- |
-| `bun run dev`   | Start with file watching    |
-| `bun run start` | Start without file watching |
-| `bun run build` | Compile to `./kojin`        |
-| `bun run lint`  | Typecheck                   |
-| `nix fmt`       | Format with treefmt         |
+| Command         | Purpose                                 |
+| --------------- | --------------------------------------- |
+| `bun run dev`   | Start with file watching, drafts shown  |
+| `bun run start` | Start without file watching             |
+| `bun run build` | Compile to `./kojin`                    |
+| `bun run new`   | Scaffold a draft (see Drafts)           |
+| `bun run lint`  | Typecheck                               |
+| `nix fmt`       | Format with treefmt                     |
 
 ## Project layout
 
@@ -58,7 +59,7 @@ deploy/          systemd and nginx templates
 | `content/landing.md`                      | Home page text                            |
 | `content/about.md`                        | About page                                |
 | `content/now.md`                          | Now page                                  |
-| `content/blog/YYYY-MM-DD-slug.md`         | Blog post, served at `/blog/slug`         |
+| `content/blog/slug.md`                    | Blog post, served at `/blog/slug`         |
 | `content/garden/slug.md`                  | Garden note, served at `/garden/slug`     |
 | `content/projects/slug.md`                | Project entry                             |
 | `content/photos/YYYY-MM-DD/`              | Images for one day, optional `_note.md`   |
@@ -69,6 +70,18 @@ deploy/          systemd and nginx templates
 
 The search index and backlink table are rebuilt at startup, so new content is not searchable until
 the server restarts.
+
+### Drafts
+
+Add `draft: true` to the frontmatter of a blog post, garden note or travel `_note.md` to hide it
+from the site. Drafts are shown only when `SHOW_DRAFTS=1`, which `bun run dev` sets. To publish,
+remove the line (and set `date` on blog posts, which are ordered by it).
+
+```sh
+bun run new blog "Post title"                  # content/blog/post-title.md
+bun run new note "Note title"                  # content/garden/note-title.md
+bun run new travel germany berlin 2026-12-01   # content/travel/germany/berlin/2026-12-01/_note.md
+```
 
 ## Configuration
 
@@ -82,6 +95,7 @@ All variables are optional. The now page integrations need their variables set t
 | `SITE_AUTHOR`           | `kojin`                 | Feed author name        |
 | `LISTENBRAINZ_USERNAME` |                         | ListenBrainz username   |
 | `ANILIST_USER_ID`       |                         | AniList numeric user ID |
+| `SHOW_DRAFTS`           |                         | `1` shows drafts        |
 
 ## Deployment
 

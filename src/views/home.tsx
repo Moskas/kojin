@@ -2,7 +2,7 @@ import type { FC } from 'hono/jsx'
 import { Layout } from './layout'
 import type { ParsedContent } from '../content/parser'
 import type { Photo } from '../content/photos'
-import { Sep, joinNodes } from './text-sep'
+import { DraftBadge, Sep, joinNodes } from './text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -54,6 +54,7 @@ export const Home: FC<Props> = ({ recentPosts, aboutHtml, recentPhotos }) => (
                 <Sep text=" - " />
                 <span class="post-item-body">
                   <a href={`/blog/${post.slug}`}>{post.frontmatter.title}</a>
+                  <DraftBadge draft={post.frontmatter.draft} />
                   {post.frontmatter.tags && post.frontmatter.tags.length > 0 && (
                     <span class="tags">
                       <Sep text=" (" />

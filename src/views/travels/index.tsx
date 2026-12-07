@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx'
 import { Layout } from '../layout'
 import type { TravelCountry } from '../../content/travels'
-import { joinNodes } from '../text-sep'
+import { DraftBadge, joinNodes } from '../text-sep'
 
 const SITE_URL = process.env.SITE_URL ?? 'http://localhost:3000'
 
@@ -63,6 +63,7 @@ export const TravelsIndex: FC<Props> = ({ countries }) => {
                     <div key={entry.date} class="travel-city">
                       <div class="city-header">
                         <span class="city-year">{formatDate(entry.date)}</span>
+                        <DraftBadge draft={entry.draft} />
                       </div>
 
                       {entry.description && <p class="city-note">{entry.description}</p>}

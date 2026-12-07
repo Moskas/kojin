@@ -9,6 +9,7 @@ import rehypeStringify from 'rehype-stringify'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeSlug from 'rehype-slug'
 import { visit } from 'unist-util-visit'
+import { isPublished } from './drafts'
 
 export interface Frontmatter {
   title: string
@@ -63,7 +64,7 @@ const processor = unified()
   .use(rehypeStringify)
 
 function fileToSlug(filename: string): string {
-  return path.basename(filename, '.md').replace(/^\d{4}-\d{2}-\d{2}-/, '')
+  return path.basename(filename, '.md')
 }
 
 async function parseFile(filePath: string): Promise<ParsedContent> {
@@ -88,10 +89,13 @@ async function parseFile(filePath: string): Promise<ParsedContent> {
 
 export async function listPosts(dir: string): Promise<ParsedContent[]> {
   const glob = new Bun.Glob('*.md')
-  const files = [...glob.scanSync(dir)].sort().reverse()
+  const files = [...glob.scanSync(dir)]
 
   const posts = await Promise.all(files.map((f) => parseFile(`${dir}/${f}`)))
-  return posts.filter((p) => !p.frontmatter.draft)
+  // Newest first; undated drafts sort to the top
+  return posts
+    .filter((p) => isPublished(p.frontmatter))
+    .sort((a, b) => (b.frontmatter.date ?? '9999').localeCompare(a.frontmatter.date ?? '9999'))
 }
 
 export async function loadMarkdownFile(filePath: string): Promise<string> {
@@ -106,5 +110,6 @@ export async function loadPost(dir: string, slug: string): Promise<ParsedContent
   const files = [...glob.scanSync(dir)]
   const match = files.find((f) => fileToSlug(f) === slug)
   if (!match) return null
-  return parseFile(`${dir}/${match}`)
+  const post = await parseFile(`${dir}/${match}`)
+  return isPublished(post.frontmatter) ? post : null
 }
