@@ -39,7 +39,9 @@ const LISTENBRAINZ_API = 'https://api.listenbrainz.org/1'
 const MUSICBRAINZ = 'https://musicbrainz.org'
 const TTL = 5 * 60 * 1000
 const FETCH_TIMEOUT = 5000
-const RECENT = 5
+const RECENT = 8
+// a scrobble this recent that matches the playing-now track is the same play, not a repeat
+const NOW_PLAYING_OVERLAP = 15 * 60
 const WEEK_DAYS = 7
 const TOP_ARTISTS = 3
 // the API's per-request maximum; listens beyond it are not counted in the weekly stats
@@ -91,7 +93,23 @@ async function fetchListens(path: string, params: Record<string, number> = {}) {
   }
   const json = await res.json()
   const listens: any[] = json.payload?.listens ?? []
-  return listens.map(parseListen)
+  return dedupe(listens.map(parseListen))
+}
+
+const sameTrack = (a: Track, b: Track) =>
+  a.title.toLowerCase() === b.title.toLowerCase() &&
+  a.artist.toLowerCase() === b.artist.toLowerCase()
+
+// the same play can arrive from several clients (e.g. a live scrobbler and the Last.fm
+// importer) with one timestamp and different capitalisation; keep one, preferring a mapped one
+function dedupe(tracks: Track[]): Track[] {
+  const out: Track[] = []
+  for (const t of tracks) {
+    const i = out.findIndex((o) => o.ts !== null && o.ts === t.ts && sameTrack(o, t))
+    if (i === -1) out.push(t)
+    else if (!out[i].url && t.url) out[i] = t
+  }
+  return out
 }
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -149,7 +167,8 @@ async function doFetch(username: string): Promise<ListenbrainzData> {
     // the latest-listens request is kept separate so the list still fills after a quiet week
     const [playing, latest, week] = await Promise.all([
       fetchListens(`${user}/playing-now`),
-      fetchListens(`${user}/listens`, { count: RECENT }),
+      // headroom for duplicates and the playing-now overlap dropped below
+      fetchListens(`${user}/listens`, { count: RECENT * 2 + 1 }),
       fetchListens(`${user}/listens`, {
         min_ts: Math.floor(firstDay.getTime() / 1000),
         count: WEEK_LIMIT,
@@ -157,9 +176,18 @@ async function doFetch(username: string): Promise<ListenbrainzData> {
     ])
     if (!latest) return EMPTY
 
+    const nowPlaying = playing?.[0] ?? null
+    const now = Math.floor(Date.now() / 1000)
+    // playing-now lasts until the track ends, but it is usually scrobbled halfway through
+    const overlaps =
+      nowPlaying !== null &&
+      latest[0] !== undefined &&
+      sameTrack(latest[0], nowPlaying) &&
+      now - (latest[0].ts ?? 0) < NOW_PLAYING_OVERLAP
+
     const data: ListenbrainzData = {
-      nowPlaying: playing?.[0] ?? null,
-      recent: latest,
+      nowPlaying,
+      recent: (overlaps ? latest.slice(1) : latest).slice(0, RECENT),
       week: weekStats(week ?? [], firstDay),
     }
     cache = { data, ts: Date.now() }
