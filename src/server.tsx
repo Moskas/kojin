@@ -63,9 +63,7 @@ try {
 // warm the now page caches so the first visitor does not wait on the APIs
 void getListenbrainzData()
 void getAnilistData()
-logger.info('server', `kojin running at http://localhost:${port}`)
 
-export default {
-  port,
-  fetch: app.fetch,
-}
+// Explicit Bun.serve: a default export makes Bun print its own "development server" banner
+Bun.serve({ port, fetch: app.fetch })
+logger.info('server', `kojin running at http://localhost:${port}`)
