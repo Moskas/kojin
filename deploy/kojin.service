@@ -10,6 +10,7 @@ ExecStart=/opt/kojin/kojin
 Restart=on-failure
 RestartSec=5
 
+Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=SITE_URL=https://yourdomain.com
 Environment=SITE_AUTHOR=Your Name

@@ -269,6 +269,7 @@
               wantedBy = [ "multi-user.target" ];
 
               environment = {
+                NODE_ENV = "production";
                 PORT = toString cfg.port;
                 DB_PATH = "/var/lib/kojin/kojin.db";
                 SITE_URL = cfg.siteUrl;
