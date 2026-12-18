@@ -114,7 +114,7 @@
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
           # Updated after the first build attempt prints the real hash.
-          outputHash = "sha256-YsHcRlRF2zaoIj8gjDVXZe1riwuESRGA1zLvXzGoXLE=";
+          outputHash = "sha256-daiDKgPNOeCS0NDzRVfkfGzg2CvYYErN0abKfP5hG9Q=";
         };
 
         kojin = pkgs.stdenv.mkDerivation {
