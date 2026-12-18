@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { serveStatic } from 'hono/bun'
+import { serveStatic } from '@hono/bun'
 import { blogRoutes } from './routes/blog'
 import { gardenRoutes } from './routes/garden'
 import { photosRoutes } from './routes/photos'
